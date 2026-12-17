@@ -11,6 +11,21 @@ for path in java_root.rglob("*.java"):
     if updated != source:
         path.write_text(updated, encoding="utf-8")
 
+# HitResult and BlockHitResult keep getPos(); only Entity#getPos was renamed.
+for relative_path, patterns in [
+    ("ability/AzureVoidAbilities.java", [("hit.getEntityPos()", "hit.getPos()")]),
+    ("ability/CataclysmAbilities.java", [
+        ("ceiling.getEntityPos()", "ceiling.getPos()"),
+        ("hit.getEntityPos()", "hit.getPos()"),
+    ]),
+    ("entity/Targeting.java", [("h.getEntityPos()", "h.getPos()")]),
+]:
+    path = java_root / "dev/azoolotl/godforged" / relative_path
+    source = path.read_text(encoding="utf-8")
+    for old, new in patterns:
+        source = source.replace(old, new)
+    path.write_text(source, encoding="utf-8")
+
 # ModelPart and ModelTransform now use origin terminology.
 model = java_root / "dev/azoolotl/godforged/client/boss/ForgemasterModel.java"
 source = model.read_text(encoding="utf-8")
