@@ -33,11 +33,14 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// Capture the version during configuration so processResources is configuration-cache safe.
+def modVersion = project.version
+
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", modVersion
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": modVersion
     }
 }
 
@@ -50,12 +53,6 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
     withSourcesJar()
-}
-
-jar {
-    from("README.md") {
-        rename { "README_${project.archives_base_name}.md" }
-    }
 }
 
 publishing {
