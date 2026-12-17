@@ -10,14 +10,51 @@ permissions:
 
 jobs:
   build:
-    name: Compile and remap mod JAR
+    name: Compile uploaded Fabric source into a JAR
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out source
+      - name: Check out repository and uploaded source archive
         uses: actions/checkout@v6
 
-      - name: Set up Java 25 for Gradle and Loom
+      - name: Extract source archive and locate Gradle project
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find . -maxdepth 1 -type f -iname '*source*.zip' -print -quit)"
+          if [ -z "$archive" ]; then
+            archive="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          fi
+          if [ -z "$archive" ]; then
+            echo "::error::No source ZIP archive found in the repository root."
+            exit 1
+          fi
+
+          extract_dir="$RUNNER_TEMP/godforged-source"
+          mkdir -p "$extract_dir"
+          unzip -q "$archive" -d "$extract_dir"
+
+          echo "Archive: $archive"
+          echo "Extracted project files:"
+          find "$extract_dir" -maxdepth 4 -type f | sort | head -150
+
+          settings_file="$(find "$extract_dir" -mindepth 1 -maxdepth 6 -type f -name settings.gradle -print -quit)"
+          if [ -n "$settings_file" ]; then
+            project_dir="$(dirname "$settings_file")"
+          else
+            build_file="$(find "$extract_dir" -mindepth 1 -maxdepth 6 -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)"
+            if [ -z "$build_file" ]; then
+              echo "::error::The uploaded ZIP does not contain a Gradle build.gradle or settings.gradle file."
+              exit 1
+            fi
+            project_dir="$(dirname "$build_file")"
+          fi
+
+          echo "Gradle project root: $project_dir"
+          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 25 for modern Fabric Loom
         uses: actions/setup-java@v5
         with:
           distribution: microsoft
@@ -28,13 +65,24 @@ jobs:
         with:
           gradle-version: '9.8.2'
 
-      - name: Build Java 21-compatible mod
-        run: gradle clean build --no-daemon
+      - name: Build the uploaded mod source
+        run: gradle -p "${{ steps.source.outputs.project_dir }}" clean build --no-daemon
 
-      - name: Upload remapped JAR
+      - name: Verify that a mod JAR was produced
+        shell: bash
+        run: |
+          set -euo pipefail
+          libs="${{ steps.source.outputs.project_dir }}/build/libs"
+          find "$libs" -maxdepth 1 -type f -name '*.jar' -printf '%f (%s bytes)\n'
+          if ! find "$libs" -maxdepth 1 -type f -name '*.jar' | grep -q .; then
+            echo "::error::Gradle completed but produced no JAR in $libs"
+            exit 1
+          fi
+
+      - name: Upload compiled JAR
         uses: actions/upload-artifact@v7
         with:
           name: GODFORGEDDC-${{ github.sha }}
-          path: build/libs/*.jar
+          path: ${{ steps.source.outputs.project_dir }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
