@@ -77,6 +77,24 @@ jobs:
         with:
           gradle-version: '9.8.2'
 
+      - name: Preserve extracted source for troubleshooting
+        if: always()
+        shell: bash
+        run: |
+          project_dir="${{ steps.source.outputs.project_dir }}"
+          tar -czf "$RUNNER_TEMP/godforged-source-review.tar.gz" \
+            --exclude='*/.gradle' --exclude='*/build' \
+            -C "$(dirname "$project_dir")" "$(basename "$project_dir")"
+
+      - name: Upload extracted source for troubleshooting
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: GODFORGEDDC-source-review-${{ github.sha }}
+          path: ${{ runner.temp }}/godforged-source-review.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Build the uploaded mod source
         run: gradle -p "${{ steps.source.outputs.project_dir }}" clean build --no-daemon
 
