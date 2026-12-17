@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "godforgeddc",
+  "version": "${version}",
+  "name": "GODFORGEDDC",
+  "description": "The GODFORGEDDC Fabric mod.",
+  "authors": [
+    "Azoolotl"
+  ],
+  "contact": {
+    "sources": "https://github.com/Azoolotl/GODFORGEDDC"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.azoolotl.godforgeddc.GodforgedDc"
+    ],
+    "client": [
+      "dev.azoolotl.godforgeddc.client.GodforgedDcClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
