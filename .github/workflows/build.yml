@@ -54,6 +54,18 @@ jobs:
           echo "Gradle project root: $project_dir"
           echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
 
+      - name: Print uploaded project build configuration
+        shell: bash
+        run: |
+          project_dir="${{ steps.source.outputs.project_dir }}"
+          echo "===== build.gradle ====="
+          sed -n '1,240p' "$project_dir/build.gradle"
+          echo "===== gradle.properties ====="
+          cat "$project_dir/gradle.properties"
+          echo "===== Config.java ====="
+          config_file="$(find "$project_dir/src/main/java" -name Config.java -print -quit)"
+          if [ -n "$config_file" ]; then sed -n '1,260p' "$config_file"; fi
+
       - name: Set up Java 25 for modern Fabric Loom
         uses: actions/setup-java@v5
         with:
